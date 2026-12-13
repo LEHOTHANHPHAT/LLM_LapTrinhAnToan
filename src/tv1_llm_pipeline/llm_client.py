@@ -17,6 +17,15 @@ class LLMClient:
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
         print(f"LLM Client: {self.model_name} | base_url={self.base_url or 'OpenAI default'}")
 
+    def chat(self, messages: list[dict], temperature: float = 0.0) -> str:
+        response = self.client.chat.completions.create(
+            model=self.model_name,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=4096,
+        )
+        return response.choices[0].message.content or ""
+    
     def generate_code(
         self,
         prompt_text: str,
