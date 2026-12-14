@@ -37,13 +37,8 @@ fi
 
 # 5. Tải CodeQL CLI (nếu truyền cờ --with-codeql)
 if [[ "$1" == "--with-codeql" ]]; then
-    echo "[4/4] Đang tải và cài đặt CodeQL CLI Bundle vào ./.tools/codeql ..."
-    mkdir -p .tools
-    CODEQL_BUNDLE_URL="https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-linux64.tar.gz"
-    curl -L "$CODEQL_BUNDLE_URL" -o .tools/codeql-bundle.tar.gz
-    tar -xzf .tools/codeql-bundle.tar.gz -C .tools/
-    rm -f .tools/codeql-bundle.tar.gz
-    echo "Đã cài đặt CodeQL CLI tại: $(pwd)/.tools/codeql/codeql"
+    echo "[4/4] Đang tải CodeQL bundle (phiên bản ghim + kiểm tra SHA-256) vào ./.tools/codeql ..."
+    bash scripts/install_codeql.sh ./.tools
 else
     echo "[4/4] Bỏ qua bước tải tự động CodeQL Bundle (chạy './scripts/setup_env.sh --with-codeql' nếu muốn tải tự động ~500MB)."
 fi

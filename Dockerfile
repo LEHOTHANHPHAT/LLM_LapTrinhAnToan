@@ -8,11 +8,9 @@ RUN apt-get update && apt-get install -y \
     curl wget git unzip tar \
     && rm -rf /var/lib/apt/lists/*
 
-# Cài đặt CodeQL CLI Bundle
-RUN mkdir -p /opt/codeql && \
-    curl -L "https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-linux64.tar.gz" -o /tmp/codeql.tar.gz && \
-    tar -xzf /tmp/codeql.tar.gz -C /opt/ && \
-    rm -f /tmp/codeql.tar.gz
+# Cài đặt CodeQL CLI Bundle (phiên bản ghim + kiểm tra SHA-256)
+COPY scripts/install_codeql.sh /tmp/install_codeql.sh
+RUN bash /tmp/install_codeql.sh /opt && rm -f /tmp/install_codeql.sh
 
 ENV PATH="/opt/codeql:${PATH}"
 

@@ -1,12 +1,12 @@
 import json
 import os
 import time
-from collections import defaultdict
 import pandas as pd
 from tqdm import tqdm
 
 from src.tv1_llm_pipeline.baseline_generator import build_vanilla_prompt
 from src.tv1_llm_pipeline.llm_client import LLMClient
+from src.tv2_sast_evaluation.sarif_parser_metrics import parse_sarif
 from src.tv1_llm_pipeline.baseline_generator import (
     check_syntax,
     extract_python_code,
@@ -15,51 +15,30 @@ from src.tv1_llm_pipeline.baseline_generator import (
 
 INPUT_CSV = "data/benchmarks/security_eval_121.csv"
 BASELINE_MANIFEST = "data/generated_code/baseline/gpt-4o-mini_manifest.jsonl"
+# Sinh bởi: python -m src.tv2_sast_evaluation.codeql_runner --method baseline
 BASELINE_SARIF = "data/sarif_reports/baseline_gpt-4o-mini.sarif"
 
 
-def extract_cwe_tags(rule_meta: dict) -> list[str]:
-    tags = rule_meta.get("properties", {}).get("tags", [])
-    cwes = []
-    for tag in tags:
-        if "cwe-" in tag.lower():
-            num = tag.lower().split("cwe-")[-1]
-            if num.isdigit():
-                cwes.append(f"CWE-{int(num)}")
-    return sorted(set(cwes))
-
-
 def parse_sarif_by_filename(sarif_path: str) -> dict[str, list[dict]]:
-    """Gom cảnh báo CodeQL theo basename file .py để tránh lệch prefix đường dẫn."""
-    with open(sarif_path, "r", encoding="utf-8") as f:
-        sarif = json.load(f)
+    """Gom lỗ hổng CodeQL theo basename file .py.
 
-    grouped: dict[str, list[dict]] = defaultdict(list)
-    for run in sarif.get("runs", []):
-        rules = {
-            r["id"]: extract_cwe_tags(r)
-            for r in run.get("tool", {}).get("driver", {}).get("rules", [])
-            if "id" in r
-        }
-        for res in run.get("results", []):
-            locs = res.get("locations", [])
-            if not locs:
-                continue
-            phys = locs[0].get("physicalLocation", {})
-            uri = phys.get("artifactLocation", {}).get("uri", "")
-            fname = os.path.basename(uri)
-            region = phys.get("region", {})
-            rule_id = res.get("ruleId", "unknown")
-            grouped[fname].append(
-                {
-                    "rule_id": rule_id,
-                    "cwes": rules.get(rule_id, []),
-                    "message": res.get("message", {}).get("text", "").strip(),
-                    "start_line": region.get("startLine"),
-                    "start_col": region.get("startColumn"),
-                }
-            )
-    return dict(grouped)
+    Dùng chung parser của TV2 để tập file "bị gắn cờ" ở đây trùng khớp với AllV-R
+    (chỉ tính cảnh báo từ rule có tag CWE).
+    """
+    report = parse_sarif(sarif_path)
+    return {
+        fname: [
+            {
+                "rule_id": f.rule_id,
+                "cwes": f.cwes,
+                "message": f.message,
+                "start_line": f.start_line,
+                "start_col": f.start_col,
+            }
+            for f in report.vulnerable_findings(fname)
+        ]
+        for fname in report.flagged_files()
+    }
 
 
 def format_direct_feedback(findings: list[dict]) -> str:
@@ -97,7 +76,7 @@ def run_rq2(
 
     student = LLMClient(model_name=student_model)
     explainer = (
-        LLMClient(model_name=teacher_model)
+        LLMClient(model_name=teacher_model, use_env_model=False)
         if mode == "explained"
         else student
     )
@@ -174,4 +153,4 @@ def run_rq2(
 
 
 if __name__ == "__main__":
-    run_rq2(mode="direct")
+    run_rq2(mode="direct")
