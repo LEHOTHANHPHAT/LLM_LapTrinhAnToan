@@ -6,8 +6,12 @@ load_dotenv()
 
 
 class LLMClient:
-    def __init__(self, model_name: str | None = None):
-        self.model_name = (os.getenv("LLM_MODEL") or model_name or "gpt-4o-mini").strip()
+    def __init__(self, model_name: str | None = None, use_env_model: bool = True):
+        # use_env_model=True: LLM_MODEL trong .env được ưu tiên (đổi nhanh model sinh code).
+        # use_env_model=False: luôn dùng model_name truyền vào (vd. teacher/judge GPT-4o),
+        # tránh lỗi LLM_MODEL ghi đè teacher trong chế độ 'explained'.
+        env_model = os.getenv("LLM_MODEL") if use_env_model else None
+        self.model_name = (env_model or model_name or "gpt-4o-mini").strip()
         self.api_key = (os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
         self.base_url = (os.getenv("LLM_BASE_URL") or "").strip() or None
 
@@ -50,4 +54,4 @@ if __name__ == "__main__":
         llm.generate_code(
             "Viết một hàm Python đọc nội dung từ file văn bản và trả về chuỗi nội dung đó."
         )
-    )
+    )

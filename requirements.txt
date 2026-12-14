@@ -21,6 +21,7 @@ sarif-om>=1.0.4
 jschema-to-python>=1.2.3
 matplotlib>=3.9.0
 seaborn>=0.13.2
+pytest>=8.0.0
 
 # --- Web Demo UI (Tuần 6) ---
 streamlit>=1.38.0
