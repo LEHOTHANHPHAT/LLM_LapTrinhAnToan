@@ -20,4 +20,4 @@ bash scripts/setup_env.sh --with-codeql
 - Kích hoạt môi trường và kiểm tra:
 source .venv/bin/activate
 bash scripts/verify_env.sh
-- Tạo .env sửa API Key
+streamlit run src/app_demo/app.py
